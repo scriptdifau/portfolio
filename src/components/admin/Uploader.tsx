@@ -35,6 +35,49 @@ async function shrinkJpeg(file: File): Promise<File> {
   }
 }
 
+const WEB_SIZES = [
+  ["s", 640],
+  ["m", 1280],
+  ["l", 2000],
+] as const;
+
+// Foto JPEG/PNG/WebP: prepara tre misure WebP (640, 1280, 2000 px) nel browser e le carica in "web/".
+// Il sito sceglie la misura giusta da solo, senza servizi di ridimensionamento. Restituisce l'indirizzo della "-l",
+// oppure null se il browser non sa creare WebP (allora si carica il file com'è).
+async function uploadWebSizes(
+  file: File,
+  bucket: ReturnType<ReturnType<typeof createClient>["storage"]["from"]>,
+): Promise<string | null> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return null;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const id = crypto.randomUUID();
+    const blobs: [string, Blob][] = [];
+    for (const [key, width] of WEB_SIZES) {
+      const scale = Math.min(1, width / bitmap.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext("2d")!;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.85));
+      if (!blob || blob.type !== "image/webp") return null;
+      blobs.push([key, blob]);
+    }
+    for (const [key, blob] of blobs) {
+      const { error } = await bucket.upload(`web/${id}-${key}.webp`, blob, {
+        cacheControl: "31536000",
+        contentType: "image/webp",
+      });
+      if (error) throw error;
+    }
+    return bucket.getPublicUrl(`web/${id}-l.webp`).data.publicUrl;
+  } catch {
+    return null;
+  }
+}
+
 // Carica direttamente da browser su Supabase Storage (nessun limite di body del server).
 export function Uploader({ label, multiple, accept = "image/*,video/*", videoPreset, onUploaded }: Props) {
   const [busy, setBusy] = useState(false);
@@ -63,6 +106,11 @@ export function Uploader({ label, multiple, accept = "image/*,video/*", videoPre
         }
       }
       setStatus(`Caricamento di ${file.name}…`);
+      const webUrl = await uploadWebSizes(original, supabase.storage.from("media"));
+      if (webUrl) {
+        onUploaded({ url: webUrl, type: "image" });
+        continue;
+      }
       const ext = file.name.split(".").pop()?.toLowerCase() ?? "bin";
       const path = `${new Date().getFullYear()}/${crypto.randomUUID()}.${ext}`;
       const { error: err } = await supabase.storage
