@@ -39,7 +39,7 @@ export function parseEmbed(input: string): Embed | null {
       provider: "youtube",
       id,
       url: `https://www.youtube.com/watch?v=${id}`,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`,
     };
   }
   return null;
