@@ -3,6 +3,7 @@ import type { MediaType } from "@/lib/types";
 import { AutoPlayVideo } from "./AutoPlayVideo";
 import { thumbUrl } from "@/lib/thumb";
 import { TileVideo } from "./TileVideo";
+import { EmbedPlayer } from "./EmbedPlayer";
 
 type Props = {
   url: string;
@@ -19,12 +20,26 @@ type Props = {
   raw?: boolean;
   // Il video può partire da solo (file leggero). Se manca o è false resta un fotogramma fermo.
   autoplay?: boolean;
+  // Solo per i video Vimeo/YouTube (type "embed"): copertina e proporzioni.
+  thumb?: string | null;
+  ratio?: number;
 };
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const optimizable = (url: string) => Boolean(supabaseUrl) && url.startsWith(`${supabaseUrl}/storage/`);
 
-export function Media({ url, type, alt = "", className = "", player, fill, sizes, raw, autoplay = false }: Props) {
+export function Media({ url, type, alt = "", className = "", player, fill, sizes, raw, autoplay = false, thumb, ratio }: Props) {
+  if (type === "embed") {
+    if (raw) {
+      // anteprima dell'admin: riquadro con il nome del servizio
+      return (
+        <div className={`flex items-center justify-center bg-neutral-900 text-center text-xs text-white ${className}`}>
+          {url.includes("vimeo") ? "Vimeo" : "YouTube"} ▶
+        </div>
+      );
+    }
+    return <EmbedPlayer url={url} thumb={thumb} ratio={ratio} title={alt} />;
+  }
   if (type === "video") {
     if (raw) return <video src={url} className={className} controls preload="none" playsInline />;
     if (player) return <AutoPlayVideo url={url} className={className} autoplay={autoplay} />;

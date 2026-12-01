@@ -1,5 +1,6 @@
 import { createClient as createPublicClient } from "@supabase/supabase-js";
 import { cacheLife, cacheTag } from "next/cache";
+import { embedInfo, parseEmbed } from "./embed";
 import { hasSupabase } from "./supabase/env";
 import { seedProjects, seedSettings } from "./seed";
 import type { Project, SiteSettings } from "./types";
@@ -76,7 +77,14 @@ export async function getProjects(): Promise<Project[]> {
       ...p,
       cover_bytes: p.cover_type === "video" ? await sizeOf(p.cover_url) : null,
       media: await Promise.all(
-        (p.media ?? []).map(async (m) => (m.type === "video" ? { ...m, bytes: await sizeOf(m.url) } : m)),
+        (p.media ?? []).map(async (m) => {
+          if (m.type === "video") return { ...m, bytes: await sizeOf(m.url) };
+          if (m.type === "embed") {
+            const embed = parseEmbed(m.url);
+            return embed ? { ...m, ...(await embedInfo(embed)) } : m;
+          }
+          return m;
+        }),
       ),
     })),
   );

@@ -1,4 +1,4 @@
-export type MediaType = "image" | "video";
+export type MediaType = "image" | "video" | "embed"; // "embed" = video su Vimeo/YouTube (solo nella galleria)
 
 export type TileShape = "square" | "portrait" | "tall" | "landscape" | "wide";
 
@@ -10,6 +10,8 @@ export type MediaItem = {
   caption?: string;
   width?: MediaWidth;
   bytes?: number | null; // peso del file (video), calcolato dal sito: non è nel database
+  thumb?: string | null; // copertina di un video Vimeo/YouTube (calcolata dal sito)
+  ratio?: number; // proporzioni di un video Vimeo/YouTube (calcolate dal sito)
 };
 
 export type Project = {

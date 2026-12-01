@@ -7,6 +7,7 @@ import type { MediaItem, MediaType, MediaWidth, Project, TileShape } from "@/lib
 import { bodyToHtml } from "@/lib/sanitize";
 import { RichEditor } from "./RichEditor";
 import { Uploader } from "./Uploader";
+import { parseEmbed } from "@/lib/embed";
 
 const SHAPES: [TileShape, string, string][] = [
   ["square", "Quadrato", "1 / 1"],
@@ -24,6 +25,8 @@ export function ProjectForm({ project }: { project?: Project }) {
     project?.cover_url ? { url: project.cover_url, type: project.cover_type } : null,
   );
   const [media, setMedia] = useState<MediaItem[]>(project?.media ?? []);
+  const [embedInput, setEmbedInput] = useState("");
+  const [embedError, setEmbedError] = useState<string | null>(null);
   const [shape, setShape] = useState<TileShape>(project?.tile_shape ?? "square");
   const [body, setBody] = useState(bodyToHtml(project?.body));
 
@@ -221,6 +224,30 @@ export function ProjectForm({ project }: { project?: Project }) {
           multiple
           onUploaded={(f) => setMedia((all) => [...all, f])}
         />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <input
+            value={embedInput}
+            onChange={(e) => {
+              setEmbedInput(e.target.value);
+              setEmbedError(null);
+            }}
+            placeholder="Link di un video Vimeo o YouTube"
+            className={`${input} max-w-sm`}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const embed = parseEmbed(embedInput);
+              if (!embed) return setEmbedError("Link non riconosciuto: incolla l'indirizzo di un video Vimeo o YouTube.");
+              setMedia((all) => [...all, { url: embed.url, type: "embed" }]);
+              setEmbedInput("");
+            }}
+            className="border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-100"
+          >
+            + Aggiungi video Vimeo/YouTube
+          </button>
+          {embedError && <p className="w-full text-sm text-red-600">{embedError}</p>}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-8">

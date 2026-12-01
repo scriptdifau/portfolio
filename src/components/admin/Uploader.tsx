@@ -10,7 +10,7 @@ type Props = {
   multiple?: boolean;
   accept?: string; // tipi di file ammessi; di default immagini e video
   videoPreset?: VideoPreset; // "tile" per i video dei box della home
-  onUploaded: (file: { url: string; type: MediaType }) => void;
+  onUploaded: (file: { url: string; type: Exclude<MediaType, "embed"> }) => void;
 };
 
 const MAX_SIDE = 2400;
